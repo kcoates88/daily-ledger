@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17221d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Ledger">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Daily Ledger</title>
+<style>
+:root{--bg:#f4f5f1;--card:#fff;--ink:#18231d;--muted:#68746c;--line:#e4e8e1;--green:#286344;--pale:#e8f1e9;--red:#b64b42;--gold:#c58a2b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:84px}
+header{background:#17221d;color:#fff;padding:22px 18px 18px;padding-top:calc(22px + env(safe-area-inset-top))}
+header .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b7c9bc}
+header h1{font-size:26px;margin:5px 0 2px}header p{margin:0;color:#d1dbd3;font-size:13px}
+main{max-width:720px;margin:auto;padding:16px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font-size:11px;padding:8px 2px;min-height:52px}
+.tabs button span{display:block;font-size:20px;margin-bottom:3px}.tabs button.active{color:var(--green);font-weight:700}
+.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+.label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.big{font-size:25px;font-weight:750;margin-top:5px;letter-spacing:-.03em}
+.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.section-title{font-size:18px;margin:18px 2px 10px}
+button.primary{background:var(--green);color:#fff;border:0;border-radius:11px;padding:13px 16px;font-weight:700;min-height:46px}
+button.secondary{background:var(--pale);color:var(--green);border:1px solid #d3e3d5;border-radius:10px;padding:10px 13px;font-weight:650;min-height:42px}
+button.danger{background:#fff1ef;color:var(--red);border:1px solid #f1d4d0;border-radius:10px;padding:9px 12px}
+button:focus,input:focus,select:focus{outline:3px solid #b9d7c0;outline-offset:1px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+form{display:grid;gap:11px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:650}
+input,select{width:100%;border:1px solid #d9dfd8;border-radius:10px;background:#fff;padding:12px;font:16px inherit;color:var(--ink);min-height:45px}
+input[type=number]{appearance:textfield}
+.list-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0}.item-title{font-weight:650}.item-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.amount{font-weight:750;white-space:nowrap}.empty{color:var(--muted);font-size:13px;padding:16px 0;text-align:center}
+.progress{height:9px;background:#edf0eb;border-radius:20px;overflow:hidden;margin-top:8px}.progress>i{display:block;height:100%;background:var(--green);border-radius:20px}
+.chart{width:100%;height:170px;display:block}.hint{font-size:12px;color:var(--muted);line-height:1.45}
+.pill{font-size:11px;background:var(--pale);color:var(--green);border-radius:20px;padding:4px 8px;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions>*{flex:1}
+@media(min-width:600px){main{padding:22px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Your private tracker</div><h1>Daily Ledger</h1><p>Money habits and daily weight, in one place.</p></header>
+<main>
+<section id="home" class="page active">
+ <div class="grid">
+  <div class="card"><div class="label">Spent this month</div><div class="big" id="homeSpent">$0</div><div class="sub" id="homeBudget">Set a monthly budget</div></div>
+  <div class="card"><div class="label">Latest weight</div><div class="big" id="homeWeight">—</div><div class="sub" id="homeWeightDate">Add today's weigh-in</div></div>
+ </div>
+ <div class="card"><div class="row"><div><div class="label">Monthly budget remaining</div><div class="big" id="homeRemaining">$0</div></div><span class="pill" id="budgetPct">0% used</span></div><div class="progress"><i id="homeProgress" style="width:0%"></i></div></div>
+ <h2 class="section-title">Quick entry</h2>
+ <div class="grid">
+  <button class="primary" onclick="showPage('spending')">＋ Add expense</button>
+  <button class="secondary" onclick="showPage('weight')">＋ Log weight</button>
+ </div>
+ <h2 class="section-title">Recent activity</h2><div class="card" id="recentList"><div class="empty">Your latest entries will appear here.</div></div>
+</section>
+
+<section id="spending" class="page">
+ <h2 class="section-title" style="margin-top:4px">Add an expense</h2>
+ <div class="card">
+  <form id="expenseForm">
+   <div class="fields">
+    <label>Amount ($)<input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+    <label>Date<input id="expenseDate" type="date" required></label>
+   </div>
+   <div class="fields">
+    <label>Category<select id="expenseCategory"></select></label>
+    <label>Payment<select id="expensePayment"><option>Credit card</option><option>Debit card</option><option>Cash</option><option>Bank transfer</option><option>Other</option></select></label>
+   </div>
+   <label>Description<input id="expenseNote" maxlength="80" placeholder="e.g. Groceries, gas, coffee"></label>
+   <button class="primary" type="submit">Save expense</button>
+  </form>
+ </div>
+ <div class="row"><h2 class="section-title">This month's spending</h2><span class="pill" id="expenseCount">0 entries</span></div>
+ <div class="card"><div class="big" id="spendTotal">$0</div><div class="sub">Total expenses recorded this month</div><div id="categoryBreakdown"></div></div>
+ <h2 class="section-title">Expense history</h2><div class="card" id="expenseList"><div class="empty">No expenses yet.</div></div>
+</section>
+
+<section id="budget" class="page">
+ <h2 class="section-title" style="margin-top:4px">Budget settings</h2>
+ <div class="card">
+  <form id="budgetForm">
+   <label>Monthly spending budget ($)<input id="monthlyBudget" type="number" min="0" step="1" placeholder="e.g. 3500"></label>
+   <button class="primary" type="submit">Save monthly budget</button>
+  </form>
+ </div>
+ <h2 class="section-title">Category limits <span class="hint">(optional)</span></h2>
+ <div class="card" id="categoryBudgets"></div>
+ <p class="hint">Budget tracking is based on expenses you enter. Transfers, income, savings goals and credit-card payments are not counted as expenses unless you add them yourself.</p>
+</section>
+
+<section id="weight" class="page">
+ <h2 class="section-title" style="margin-top:4px">Daily weigh-in</h2>
+ <div class="card">
+  <form id="weightForm">
+   <div class="fields">
+    <label>Weight (lb)<input id="weightValue" type="number" min="1" max="1000" step="0.1" placeholder="e.g. 214.0" required></label>
+    <label>Date<input id="weightDate" type="date" required></label>
+   </div>
+   <button class="primary" type="submit">Save weigh-in</button>
+  </form>
+  <p class="hint">One entry per date. Saving another weight for the same date updates that day's value.</p>
+ </div>
+ <div class="grid">
+  <div class="card"><div class="label">Latest</div><div class="big" id="latestWeight">—</div><div class="sub" id="latestWeightDate">No entries yet</div></div>
+  <div class="card"><div class="label">Change from first</div><div class="big" id="weightChange">—</div><div class="sub">Latest minus first recorded weight</div></div>
+ </div>
+ <h2 class="section-title">Weight trend</h2><div class="card"><canvas id="weightChart" class="chart" aria-label="Weight trend chart"></canvas><div class="hint" id="weightRange">Add weigh-ins to see your trend.</div></div>
+ <h2 class="section-title">Weigh-in history</h2><div class="card" id="weightList"><div class="empty">No weigh-ins yet.</div></div>
+</section>
+
+<section id="settings" class="page">
+ <h2 class="section-title" style="margin-top:4px">Data & settings</h2>
+ <div class="card">
+  <h3 style="margin:0 0 7px">Your data stays on this device</h3>
+  <p class="hint">Entries are saved in this browser on this device. There is no account, subscription, or server. Export backups regularly, especially before changing phones or clearing browser data.</p>
+  <div class="actions"><button class="primary" id="exportBtn">Export backup</button><button class="secondary" id="csvBtn">Export expenses CSV</button></div>
+  <div style="margin-top:12px"><label>Restore backup (JSON)<input type="file" id="importFile" accept="application/json,.json"></label></div>
+ </div>
+ <div class="card">
+  <h3 style="margin:0 0 7px">Categories</h3>
+  <p class="hint">Edit the categories used when adding expenses. Separate names with commas.</p>
+  <label>Expense categories<input id="categoryEditor" maxlength="300"></label>
+  <button class="secondary" id="saveCategories" style="margin-top:10px;width:100%">Save categories</button>
+ </div>
+ <div class="card">
+  <h3 style="margin:0 0 7px;color:var(--red)">Delete all data</h3>
+  <p class="hint">Permanently clears expenses, budgets and weight entries from this browser.</p>
+  <button class="danger" id="clearBtn">Delete all my data</button>
+ </div>
+</section>
+</main>
+<nav class="tabs" aria-label="Main navigation">
+ <button class="active" data-page="home"><span>⌂</span>Home</button>
+ <button data-page="spending"><span>↗</span>Spending</button>
+ <button data-page="budget"><span>▤</span>Budget</button>
+ <button data-page="weight"><span>⚖</span>Weight</button>
+ <button data-page="settings"><span>⚙</span>Settings</button>
+</nav>
+<script src="app.js"></script>
+</body></html>
